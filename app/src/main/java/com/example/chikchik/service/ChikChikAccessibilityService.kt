@@ -14,6 +14,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.util.Log
 import com.example.chikchik.data.SecurityManager
+import kotlinx.coroutines.*
 
 class ChikChikAccessibilityService : AccessibilityService() {
 
@@ -24,9 +25,17 @@ class ChikChikAccessibilityService : AccessibilityService() {
     private val MAX_SCROLLS = 5
     private val MAX_TEXT_LENGTH = 6000
 
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
+
     override fun onCreate() {
         super.onCreate()
         securityManager = SecurityManager(this)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        serviceJob.cancel()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -61,38 +70,39 @@ class ChikChikAccessibilityService : AccessibilityService() {
     private fun triggerCapture(shouldScroll: Boolean) {
         Log.d("ChikChik", "Triggered capture (scroll=$shouldScroll)")
         provideHapticFeedback()
-        
-        var fullText = captureScreenContent()
-        
-        if (shouldScroll) {
-            var lastCapturedText = fullText
-            var scrolls = 0
 
-            while (scrolls < MAX_SCROLLS && fullText.length < MAX_TEXT_LENGTH) {
-                if (!performScroll()) break
-                
-                // Wait for scroll to complete
-                Thread.sleep(500) 
-                
-                val newCapture = captureScreenContent()
-                if (newCapture == lastCapturedText) break // Reached bottom
-                
-                val uniqueNewText = getUniqueTrailingText(lastCapturedText, newCapture)
-                fullText += uniqueNewText
-                lastCapturedText = newCapture
-                scrolls++
+        serviceScope.launch(Dispatchers.Default) {
+            var fullText = captureScreenContent()
+
+            if (shouldScroll) {
+                var lastCapturedText = fullText
+                var scrolls = 0
+
+                while (scrolls < MAX_SCROLLS && fullText.length < MAX_TEXT_LENGTH) {
+                    val scrolled = withContext(Dispatchers.Main) { performScroll() }
+                    if (!scrolled) break
+
+                    delay(500)
+
+                    val newCapture = captureScreenContent()
+                    if (newCapture == lastCapturedText) break // Reached bottom
+
+                    val uniqueNewText = getUniqueTrailingText(lastCapturedText, newCapture)
+                    fullText += uniqueNewText
+                    lastCapturedText = newCapture
+                    scrolls++
+                }
             }
+
+            val intent = Intent(this@ChikChikAccessibilityService, ChikChikForegroundService::class.java).apply {
+                action = ChikChikForegroundService.ACTION_PROCESS_TEXT
+                putExtra(ChikChikForegroundService.EXTRA_TEXT, fullText)
+            }
+            startForegroundService(intent)
         }
-        
-        val intent = Intent(this, ChikChikForegroundService::class.java).apply {
-            action = ChikChikForegroundService.ACTION_PROCESS_TEXT
-            putExtra(ChikChikForegroundService.EXTRA_TEXT, fullText)
-        }
-        startForegroundService(intent)
     }
 
     private fun getUniqueTrailingText(oldText: String, newText: String): String {
-        // Simple overlap matching: find longest suffix of oldText that is a prefix of newText
         val maxOverlap = oldText.length.coerceAtMost(newText.length)
         for (i in maxOverlap downTo 1) {
             val suffix = oldText.takeLast(i)
@@ -110,7 +120,6 @@ class ChikChikAccessibilityService : AccessibilityService() {
         return if (scrollableNode.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)) {
             scrollableNode.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
         } else {
-            // Fallback to swipe gesture if ACTION_SCROLL_FORWARD is not supported
             dispatchSwipe()
         }
     }
@@ -163,13 +172,11 @@ class ChikChikAccessibilityService : AccessibilityService() {
     private fun walkNodeTree(node: AccessibilityNodeInfo?, sb: StringBuilder) {
         if (node == null) return
         
-        // Skip system UI elements like status bar and navigation bar
         val pkg = node.packageName?.toString() ?: ""
         if (pkg.contains("systemui") || pkg.contains("launcher")) return
 
         val text = node.text?.toString() ?: node.contentDescription?.toString()
         if (!text.isNullOrBlank()) {
-            // Filter out system UI, status bar, and common photo/screenshot metadata
             val isTime = text.matches(Regex(".*\\d{1,2}:\\d{2}.*"))
             val isDate = text.matches(Regex(".*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec).*\\d{4}.*"))
             val isMetadata = text.contains("Photo taken", ignoreCase = true) || 

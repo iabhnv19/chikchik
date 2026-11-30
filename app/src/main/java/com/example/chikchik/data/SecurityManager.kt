@@ -39,8 +39,17 @@ class SecurityManager(context: Context) {
         return sharedPreferences.getBoolean(KEY_SERVICE_ENABLED, true)
     }
 
+    fun saveSelectedModel(model: String) {
+        sharedPreferences.edit().putString(KEY_SELECTED_MODEL, model).apply()
+    }
+
+    fun getSelectedModel(): String? {
+        return sharedPreferences.getString(KEY_SELECTED_MODEL, null)
+    }
+
     companion object {
         private const val KEY_API_KEY = "ai_api_key"
         private const val KEY_SERVICE_ENABLED = "service_enabled"
+        private const val KEY_SELECTED_MODEL = "selected_model"
     }
 }

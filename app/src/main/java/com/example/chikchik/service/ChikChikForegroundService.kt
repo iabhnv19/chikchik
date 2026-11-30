@@ -21,6 +21,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import java.util.concurrent.TimeUnit
 
 class ChikChikForegroundService : LifecycleService() {
 
@@ -42,6 +43,9 @@ class ChikChikForegroundService : LifecycleService() {
         }
         
         val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(logging)
             .build()
 
@@ -79,7 +83,14 @@ class ChikChikForegroundService : LifecycleService() {
         lifecycleScope.launch(Dispatchers.IO) {
             var lastError: String? = null
 
-            for (modelId in AVAILABLE_MODELS) {
+            val selectedModel = securityManager.getSelectedModel()
+            val modelsToTry = if (!selectedModel.isNullOrBlank() && AVAILABLE_MODELS.contains(selectedModel)) {
+                listOf(selectedModel) + AVAILABLE_MODELS.filter { it != selectedModel }
+            } else {
+                AVAILABLE_MODELS
+            }
+
+            for (modelId in modelsToTry) {
                 try {
                     val request = ChatRequest(
                         model = modelId,
@@ -101,7 +112,6 @@ class ChikChikForegroundService : LifecycleService() {
                     }
                 } catch (e: Exception) {
                     lastError = e.message
-                    // Log and try next model
                     Log.w("ChikChik", "Model $modelId failed: $lastError")
                 }
             }
@@ -129,7 +139,7 @@ class ChikChikForegroundService : LifecycleService() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("ChikChik is thinking...")
             .setContentText("Processing screen content")
-            .setSmallIcon(R.drawable.ic_launcher_foreground) // Use default for now
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
@@ -166,10 +176,10 @@ class ChikChikForegroundService : LifecycleService() {
         private const val NOTIFICATION_ID_PROCESSING = 1
         private const val NOTIFICATION_ID_RESULT = 2
 
-        private val AVAILABLE_MODELS = listOf(
+        val AVAILABLE_MODELS = listOf(
+            "llama-3.3-70b-versatile",
             "openai/gpt-oss-120b",
             "openai/gpt-oss-20b",
-            "llama-3.3-70b-versatile",
             "mixtral-8x7b-32768",
             "qwen/qwen3.8-27b"
         )
