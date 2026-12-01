@@ -90,12 +90,19 @@ class ChikChikForegroundService : LifecycleService() {
                 AVAILABLE_MODELS
             }
 
+            val isAutoClick = securityManager.isAutoClickEnabled()
+            val prompt = if (isAutoClick) {
+                SYSTEM_PROMPT_WITH_ACTION
+            } else {
+                SYSTEM_PROMPT
+            }
+
             for (modelId in modelsToTry) {
                 try {
                     val request = ChatRequest(
                         model = modelId,
                         messages = listOf(
-                            Message(role = "system", content = SYSTEM_PROMPT),
+                            Message(role = "system", content = prompt),
                             Message(role = "user", content = text)
                         )
                     )
@@ -104,6 +111,17 @@ class ChikChikForegroundService : LifecycleService() {
                     val reply = response.choices.firstOrNull()?.message?.content
                     
                     if (!reply.isNullOrBlank()) {
+                        if (isAutoClick) {
+                            val clickRegex = "\\[CLICK:\\s*(.+?)\\]".toRegex()
+                            val match = clickRegex.find(reply)
+                            if (match != null) {
+                                val target = match.groupValues[1]
+                                withContext(Dispatchers.Main) {
+                                    ActionManager.clickActionHandler?.invoke(target)
+                                }
+                            }
+                        }
+
                         withContext(Dispatchers.Main) {
                             showResultNotification(reply)
                             stopSelf()
@@ -193,6 +211,16 @@ class ChikChikForegroundService : LifecycleService() {
             2. IGNORE ALL metadata, dates, times, or "Photo taken on..." text. 
             3. If both a question and metadata are present, focus ONLY on the question.
             4. No preamble, no explanation, no sentences.
+        """
+
+        private const val SYSTEM_PROMPT_WITH_ACTION = """
+            You are an advanced screen-reading and automation assistant.
+            TASK: Identify the primary question or content and provide the shortest direct answer. If an interactive action is appropriate (such as clicking a button or option), include [CLICK: ExactButtonText] in your response.
+            
+            RULES:
+            1. Keep answers concise.
+            2. If you want to click a button or option, include [CLICK: ExactText] in your response.
+            3. IGNORE ALL metadata, dates, times, or photo timestamps.
         """
     }
 }

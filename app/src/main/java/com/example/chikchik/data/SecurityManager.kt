@@ -47,9 +47,18 @@ class SecurityManager(context: Context) {
         return sharedPreferences.getString(KEY_SELECTED_MODEL, null)
     }
 
+    fun setAutoClickEnabled(enabled: Boolean) {
+        sharedPreferences.edit().putBoolean(KEY_AUTO_CLICK_ENABLED, enabled).apply()
+    }
+
+    fun isAutoClickEnabled(): Boolean {
+        return sharedPreferences.getBoolean(KEY_AUTO_CLICK_ENABLED, false)
+    }
+
     companion object {
         private const val KEY_API_KEY = "ai_api_key"
         private const val KEY_SERVICE_ENABLED = "service_enabled"
         private const val KEY_SELECTED_MODEL = "selected_model"
+        private const val KEY_AUTO_CLICK_ENABLED = "auto_click_enabled"
     }
 }

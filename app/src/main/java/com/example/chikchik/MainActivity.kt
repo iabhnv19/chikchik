@@ -90,6 +90,7 @@ fun MainScreen(
 ) {
     var apiKey by remember { mutableStateOf(securityManager.getApiKey() ?: "") }
     var isFunctionalityEnabled by remember { mutableStateOf(securityManager.isServiceEnabled()) }
+    var isAutoClickEnabled by remember { mutableStateOf(securityManager.isAutoClickEnabled()) }
 
     Column(
         modifier = modifier
@@ -127,6 +128,25 @@ fun MainScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("AI Auto-Click & Actions", style = MaterialTheme.typography.bodyLarge)
+                Text("Allow AI to click buttons on screen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(
+                checked = isAutoClickEnabled,
+                onCheckedChange = {
+                    isAutoClickEnabled = it
+                    securityManager.setAutoClickEnabled(it)
+                }
+            )
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         if (isServiceEnabled) {
@@ -135,7 +155,7 @@ fun MainScreen(
             Text("❌ Accessibility Service is Disabled", color = MaterialTheme.colorScheme.error)
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         OutlinedTextField(
             value = apiKey,

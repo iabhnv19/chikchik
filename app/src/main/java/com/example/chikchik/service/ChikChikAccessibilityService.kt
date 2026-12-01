@@ -16,6 +16,10 @@ import android.util.Log
 import com.example.chikchik.data.SecurityManager
 import kotlinx.coroutines.*
 
+object ActionManager {
+    var clickActionHandler: ((String) -> Unit)? = null
+}
+
 class ChikChikAccessibilityService : AccessibilityService() {
 
     private lateinit var securityManager: SecurityManager
@@ -31,10 +35,14 @@ class ChikChikAccessibilityService : AccessibilityService() {
     override fun onCreate() {
         super.onCreate()
         securityManager = SecurityManager(this)
+        ActionManager.clickActionHandler = { targetText ->
+            performClickByText(targetText)
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        ActionManager.clickActionHandler = null
         serviceJob.cancel()
     }
 
@@ -85,7 +93,7 @@ class ChikChikAccessibilityService : AccessibilityService() {
                     delay(500)
 
                     val newCapture = captureScreenContent()
-                    if (newCapture == lastCapturedText) break // Reached bottom
+                    if (newCapture == lastCapturedText) break
 
                     val uniqueNewText = getUniqueTrailingText(lastCapturedText, newCapture)
                     fullText += uniqueNewText
@@ -130,6 +138,34 @@ class ChikChikAccessibilityService : AccessibilityService() {
             val child = node.getChild(i) ?: continue
             val found = findScrollableNode(child)
             if (found != null) return found
+        }
+        return null
+    }
+
+    private fun performClickByText(targetText: String): Boolean {
+        val rootNode = rootInActiveWindow ?: return false
+        val targetNode = findNodeByText(rootNode, targetText) ?: return false
+
+        var nodeToClick: AccessibilityNodeInfo? = targetNode
+        while (nodeToClick != null && !nodeToClick.isClickable) {
+            nodeToClick = nodeToClick.parent
+        }
+
+        val success = (nodeToClick ?: targetNode).performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        targetNode.recycle()
+        return success
+    }
+
+    private fun findNodeByText(node: AccessibilityNodeInfo, targetText: String): AccessibilityNodeInfo? {
+        val text = node.text?.toString() ?: node.contentDescription?.toString()
+        if (text != null && text.contains(targetText, ignoreCase = true)) {
+            return node
+        }
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            val found = findNodeByText(child, targetText)
+            if (found != null) return found
+            child.recycle()
         }
         return null
     }
