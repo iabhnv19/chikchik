@@ -4,7 +4,7 @@
 
 ### Hands-free "ask AI about my screen" assistant on Android.
 
-ChikChik is an advanced Android accessibility-powered AI assistant built with Jetpack Compose. It enables hands-free screen reading and instant AI answers by capturing screen content via an Accessibility Service and querying high-performance AI models using physical volume button shortcuts.
+ChikChik is an advanced Android accessibility-powered AI assistant built with Jetpack Compose. It enables hands-free screen reading, instant AI answers, and automated interactive actions by capturing screen content via an Accessibility Service and querying high-performance AI models using physical volume button shortcuts.
 
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Language](https://img.shields.io/badge/language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
@@ -20,12 +20,12 @@ ChikChik is an advanced Android accessibility-powered AI assistant built with Je
 
 Switching between apps to capture screenshots, copy text, and ask an AI assistant is slow and breaks your workflow. 
 
-ChikChik turns physical volume shortcuts into an instant AI screen reader. Double-pressing Volume Up or Volume Down reads the current screen's text via the Android Accessibility Service, sends it to a high-performance AI model, and delivers a direct answer via a floating notification.
+ChikChik turns physical volume shortcuts into an instant AI screen reader and action executor. Double-pressing Volume Up or Volume Down reads the current screen's text via the Android Accessibility Service, sends it to a high-performance AI model, and delivers direct answers, clipboard copies, or automated clicks.
 
 The project is designed around a fast, seamless workflow:
 
 ```text
-Double-press volume key -> Capture screen nodes -> Process with AI -> Display answer notification
+Double-press volume key -> Capture screen nodes -> Process with AI -> Action / Notification / Clipboard
 ```
 
 There is no account system, sign-in flow, tracking endpoint, or unnecessary background telemetry.
@@ -36,10 +36,10 @@ There is no account system, sign-in flow, tracking endpoint, or unnecessary back
 |------------|-------------|
 | Hands-free volume triggers | Double-press Volume Up (visible scan) or Volume Down (scroll scan) |
 | Screen content extraction | Automatically reads UI text hierarchy using Accessibility Service |
-| Foreground AI processing | Runs requests asynchronously in a LifecycleService with fallback model support |
+| AI Auto-Click & Actions | Optional toggle allowing the AI to interact and click buttons on screen |
+| Auto-Copy to Clipboard | Optional toggle to automatically copy every AI response to the system clipboard |
+| Foreground AI processing | Runs requests asynchronously in a LifecycleService with model fallback support |
 | Secure API key storage | Stores your API key safely using Android's `EncryptedSharedPreferences` |
-| Direct notifications | Delivers concise AI answers directly through high-priority notifications |
-| Offline-friendly setup | Zero clutter, no login, open-source architecture |
 
 ## Features
 
@@ -49,23 +49,26 @@ There is no account system, sign-in flow, tracking endpoint, or unnecessary back
 - **Double-press Volume Down**: Performs a scroll scan of page content.
 - Global interceptor works across any app or screen on your device.
 
-### Accessibility integration
+### AI Auto-Click & Actions
 
-- Inspects the active window's UI node tree.
-- Extracts meaningful text while filtering out clutter.
-- Operates securely with explicit system accessibility permissions.
+- Toggle in app settings to enable AI-driven interactions.
+- Allows the AI to return structured action commands (`[CLICK: ButtonText]`).
+- Automatically performs accessibility click gestures on matched elements.
 
-### AI model fallback
+### Auto-Copy to Clipboard
+
+- Toggle in app settings to enable background clipboard copying.
+- Instantly copies every AI reply so you can paste it anywhere with a single tap.
+
+### AI model fallback & selection
 
 - Automatically tries multiple high-performance AI models in sequence.
 - Gracefully handles rate limits or downtime by falling back to alternative models.
-- Provides direct, concise answers optimized for screen queries.
 
 ### Secure key management
 
 - Enter your API key directly in the app UI.
 - Securely persisted on-device using Android Jetpack `EncryptedSharedPreferences`.
-- Optional support for build-time configuration via `local.properties`.
 
 ## Quick start
 
@@ -136,9 +139,10 @@ app/build/outputs/apk/debug/app-debug.apk
 
 1. Open **ChikChik** on your Android device.
 2. Enter your **AI API Key** in the input field.
-3. Tap **Enable Accessibility Service** and turn on ChikChik in system accessibility settings.
-4. Enable the AI Trigger switch in the app.
-5. Double-press **Volume Up** or **Volume Down** on any screen to get instant AI answers!
+3. Enable **AI Auto-Click** and **Auto-Copy** toggles as desired.
+4. Tap **Enable Accessibility Service** and turn on ChikChik in system accessibility settings.
+5. Enable the AI Trigger switch in the app.
+6. Double-press **Volume Up** or **Volume Down** on any screen to get instant AI answers!
 
 ## Architecture
 
@@ -151,6 +155,8 @@ flowchart TD
     E --> F["AI Backend API"]
     F --> C
     C --> G["High-Priority Result Notification"]
+    C --> H["Auto-Copy to Clipboard"]
+    C --> I["ActionManager & Auto-Click"]
 ```
 
 ## Project structure
@@ -185,7 +191,7 @@ chikchik/
 
 ## Privacy and permissions
 
-- **Accessibility Service**: Used exclusively to read screen text when volume shortcuts are triggered.
+- **Accessibility Service**: Used exclusively to read screen text and perform accessibility actions when volume shortcuts are triggered.
 - **Foreground Service**: Runs AI requests asynchronously in the background.
 - **Encrypted Local Storage**: API keys are encrypted on device using Android Keystore.
 - **No Telemetry**: No tracking, advertising, or analytics SDKs are included.
