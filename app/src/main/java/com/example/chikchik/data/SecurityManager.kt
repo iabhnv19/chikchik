@@ -55,10 +55,19 @@ class SecurityManager(context: Context) {
         return sharedPreferences.getBoolean(KEY_AUTO_CLICK_ENABLED, false)
     }
 
+    fun setAutoCopyEnabled(enabled: Boolean) {
+        sharedPreferences.edit().putBoolean(KEY_AUTO_COPY_ENABLED, enabled).apply()
+    }
+
+    fun isAutoCopyEnabled(): Boolean {
+        return sharedPreferences.getBoolean(KEY_AUTO_COPY_ENABLED, true)
+    }
+
     companion object {
         private const val KEY_API_KEY = "ai_api_key"
         private const val KEY_SERVICE_ENABLED = "service_enabled"
         private const val KEY_SELECTED_MODEL = "selected_model"
         private const val KEY_AUTO_CLICK_ENABLED = "auto_click_enabled"
+        private const val KEY_AUTO_COPY_ENABLED = "auto_copy_enabled"
     }
 }

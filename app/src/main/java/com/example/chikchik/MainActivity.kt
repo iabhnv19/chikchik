@@ -91,6 +91,7 @@ fun MainScreen(
     var apiKey by remember { mutableStateOf(securityManager.getApiKey() ?: "") }
     var isFunctionalityEnabled by remember { mutableStateOf(securityManager.isServiceEnabled()) }
     var isAutoClickEnabled by remember { mutableStateOf(securityManager.isAutoClickEnabled()) }
+    var isAutoCopyEnabled by remember { mutableStateOf(securityManager.isAutoCopyEnabled()) }
 
     Column(
         modifier = modifier
@@ -143,6 +144,25 @@ fun MainScreen(
                 onCheckedChange = {
                     isAutoClickEnabled = it
                     securityManager.setAutoClickEnabled(it)
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Auto-Copy to Clipboard", style = MaterialTheme.typography.bodyLarge)
+                Text("Automatically copy AI replies to clipboard", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(
+                checked = isAutoCopyEnabled,
+                onCheckedChange = {
+                    isAutoCopyEnabled = it
+                    securityManager.setAutoCopyEnabled(it)
                 }
             )
         }

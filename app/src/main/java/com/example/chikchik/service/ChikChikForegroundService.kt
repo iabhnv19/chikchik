@@ -163,6 +163,12 @@ class ChikChikForegroundService : LifecycleService() {
     }
 
     private fun showResultNotification(content: String) {
+        if (securityManager.isAutoCopyEnabled()) {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = android.content.ClipData.newPlainText("ChikChik AI Reply", content)
+            clipboard.setPrimaryClip(clip)
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 "chikchik_result_channel",
